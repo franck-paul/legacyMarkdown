@@ -1,5 +1,9 @@
 # Changelog
 
+## 12.1 - 2026-12-06
+
+- Update HTMLToMarkdown submodule to 5.2.4
+
 ## 12.0 — 2026-11-08
 
 - No longer need to use a deprecated behavior

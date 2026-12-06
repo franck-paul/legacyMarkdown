@@ -18,9 +18,9 @@ if (isset($this) && is_object($this) && method_exists($this, 'registerModule') &
         'Markdown syntax',
         'Brings you markdown syntax for your entries',
         'Michel Fortin, Franck Paul and contributors',
-        '12.0',
+        '12.1',
         [
-            'date'     => '2026-11-08T10:15:48+0100',
+            'date'     => '2026-12-06T13:35:42+0100',
             'requires' => [
                 ['core', '2.40'],
                 ['TemplateHelper'],
