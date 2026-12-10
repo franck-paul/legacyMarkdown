@@ -11,6 +11,7 @@
  * @copyright Franck Paul contact@open-time.net
  * @copyright GPL-2.0 https://www.gnu.org/licenses/gpl-2.0.html
  */
+
 declare(strict_types=1);
 
 namespace Dotclear\Plugin\legacyMarkdown;
@@ -53,12 +54,18 @@ class Backend
 
             'adminDashboardHeaders' => BackendBehaviors::adminDashboardHeaders(...),
 
+            'adminPageHTMLHead' => BackendBehaviors::adminPageHTMLHead(...),
+
             // Add behaviour callback for post/page lists
             'adminColumnsListsV2'    => BackendBehaviors::adminColumnsLists(...),
             'adminPostListHeaderV2'  => BackendBehaviors::adminPostListHeader(...),
             'adminPostListValueV2'   => BackendBehaviors::adminPostListValue(...),
             'adminPagesListHeaderV2' => BackendBehaviors::adminPagesListHeader(...),
             'adminPagesListValueV2'  => BackendBehaviors::adminPagesListValue(...),
+
+            // Actions
+            'adminPostsActions' => BackendActions::adminPostsActions(...),
+            'adminPagesActions' => BackendActions::adminPagesActions(...),
         ]);
 
         // Register REST methods

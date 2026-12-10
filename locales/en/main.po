@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Dotclear 2 legacyMarkdown module\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-04 09:08+0200\n"
+"POT-Creation-Date: 2026-12-15 14:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,13 +25,28 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
+msgid "Convert"
+msgstr ""
+
+msgid "Convert to Markdown"
+msgstr ""
+
+msgid "No entry selected."
+msgstr ""
+
+#, php-format
+msgid "One entry has been successfully converted to Markdown."
+msgid_plural "%d entries have been successfully converted to Markdown."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "You are not allowed to convert entries."
+msgstr ""
+
 msgid "Enable Markdown syntax for comments"
 msgstr ""
 
 msgid "This option, if enabled, will replace the standard wiki syntax for comments!"
-msgstr ""
-
-msgid "Convert to Markdown"
 msgstr ""
 
 msgid "Don't forget to validate your Markdown conversion by saving your post."
@@ -92,6 +107,10 @@ msgid "Footnote"
 msgstr ""
 
 msgid "Format"
+msgstr ""
+
+#, php-format
+msgid "Are you sure you want to convert selected entries (%s) to Markdown? This action is irrerversible."
 msgstr ""
 
 msgid "Comments can be formatted using the <a href=\"https://michelf.ca/projects/php-markdown/extra/\">Markdown Extra</a> syntax."

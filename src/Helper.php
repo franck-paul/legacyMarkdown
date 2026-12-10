@@ -74,7 +74,7 @@ class Helper
     }
 
     /**
-     * Convert Markdown (original syntax from J. Gruber) to HTML
+     * Convert HTML to Markdown (original syntax from J. Gruber)
      *
      * @param      string  $str    The HTML tex to convert
      *
@@ -87,6 +87,20 @@ class Helper
         ];
 
         return (new HtmlConverter($config))->convert($str);
+    }
+
+    /**
+     * Convert Wiki to Markdown Extra
+     *
+     * @param      string  $str    The HTML tex to convert
+     *
+     * @return     string  The Markdown Extra text
+     */
+    public static function fromWiki(string $str): string
+    {
+        $converter = new WikiToMarkdownExtra();
+
+        return $converter->transform($str);
     }
 
     protected static function stripInteractiveTags(string $str): string
