@@ -11,6 +11,7 @@
  * @copyright Franck Paul contact@open-time.net
  * @copyright GPL-2.0 https://www.gnu.org/licenses/gpl-2.0.html
  */
+
 declare(strict_types=1);
 
 namespace Dotclear\Plugin\legacyMarkdown;
@@ -19,7 +20,6 @@ use ArrayObject;
 use Dotclear\App;
 use Dotclear\Database\MetaRecord;
 use Dotclear\Helper\Html\Form\Checkbox;
-use Dotclear\Helper\Html\Form\Div;
 use Dotclear\Helper\Html\Form\Fieldset;
 use Dotclear\Helper\Html\Form\Img;
 use Dotclear\Helper\Html\Form\Label;
@@ -30,6 +30,7 @@ use Dotclear\Helper\Html\Form\Note;
 use Dotclear\Helper\Html\Form\Option;
 use Dotclear\Helper\Html\Form\Para;
 use Dotclear\Helper\Html\Form\Select;
+use Dotclear\Helper\Html\Form\Span;
 use Dotclear\Helper\Html\Form\Td;
 use Dotclear\Helper\Html\Form\Th;
 use Dotclear\Helper\Html\Form\Url;
@@ -48,21 +49,20 @@ class BackendBehaviors
     public static function adminBlogPreferencesForm(BlogSettingsInterface $blogSettings): string
     {
         // Add fieldset for plugin options
-        echo
-        (new Fieldset('legacy_markdown'))
-        ->legend((new Legend(__('Markdown'))))
-        ->fields([
-            (new Para())
-                ->items([
-                    (new Checkbox('markdown_comments', $blogSettings->get('system')->getBool('markdown_comments', false)))
-                        ->value(1)
-                        ->label((new Label(__('Enable Markdown syntax for comments'), Label::INSIDE_TEXT_AFTER))),
-                ]),
-            (new Note())
-                ->class(['form-note', 'warn'])
-                ->text(__('This option, if enabled, will replace the standard wiki syntax for comments!')),
-        ])
-        ->render();
+        echo (new Fieldset('legacy_markdown'))
+            ->legend((new Legend(__('Markdown'))))
+            ->fields([
+                (new Para())
+                    ->items([
+                        (new Checkbox('markdown_comments', $blogSettings->get('system')->getBool('markdown_comments', false)))
+                            ->value(1)
+                            ->label((new Label(__('Enable Markdown syntax for comments'), Label::INSIDE_TEXT_AFTER))),
+                    ]),
+                (new Note())
+                    ->class(['form-note', 'warn'])
+                    ->text(__('This option, if enabled, will replace the standard wiki syntax for comments!')),
+            ])
+            ->render();
 
         return '';
     }
@@ -86,19 +86,41 @@ class BackendBehaviors
             $post_id     = $metaRecord->intField('post_id');
             $post_format = $metaRecord->strField('post_format');
 
-            $convert = (new Div())
-                ->class(['format_control', 'control_no_markdown', 'control_no_wiki'])
-                ->items([
-                    (new Link('convert-markdown'))
-                        ->class(['button', $post_id !== 0 && $post_format !== 'xhtml' ? 'hide' : ''])
-                        ->href($url)
-                        ->text(__('Convert to Markdown')),
-                ])
-            ->render();
+            if ($post_id === 0) {
+                // Entry not created yet
+                return '';
+            }
+
+            if (!in_array($post_format, ['wiki', 'xhtml'], true)) {
+                // Entry not in one format coped by converters
+                return '';
+            }
 
             $post_format_old = $sidebar['status-box']['items']['post_format'] ?? '';
 
-            $sidebar['status-box']['items']['post_format'] = $post_format_old . $convert;
+            // Little hack to insert new button after the end of paragraph of Post Format block
+            $endBlock = '</p>' . "\n";
+
+            $insert    = str_ends_with($post_format_old, $endBlock);
+            $container = $insert ? (new Span()) : (new Para());
+
+            $convert = $container
+                ->class(['format_control', 'control_no_markdown'])
+                ->items([
+                    (new Link('convert-markdown'))
+                        ->class('button')
+                        ->href($url)
+                        ->text(__('Convert to Markdown')),
+                ])
+                ->render();
+
+            if ($insert) {
+                $block = mb_substr($post_format_old, 0, -mb_strlen($endBlock)) . $convert . $endBlock;
+            } else {
+                $block = $post_format_old . $convert;
+            }
+
+            $sidebar['status-box']['items']['post_format'] = $block;
         }
 
         return '';
@@ -163,11 +185,11 @@ class BackendBehaviors
             $content = $arrayObject['content'] ?? '';
 
             if ($excerpt !== '') {
-                $arrayObject['excerpt'] = Helper::fromHTML($excerpt);
+                $arrayObject['excerpt'] = $arrayObject['format'] === 'wiki' ? Helper::fromWiki($excerpt) : Helper::fromHTML($excerpt);
             }
 
             if ($content !== '') {
-                $arrayObject['content'] = Helper::fromHTML($content);
+                $arrayObject['content'] = $arrayObject['format'] === 'wiki' ? Helper::fromWiki($content) : Helper::fromHTML($content);
             }
 
             $arrayObject['format'] = 'markdown';
@@ -204,7 +226,7 @@ class BackendBehaviors
             ->items($language_options)
             ->translate(false)
             ->label(new Label(__('Language:'), Label::OL_TF))
-        ->render();
+            ->render();
 
         // Add an empty choice
         array_unshift($language_options, (new Option('', '')));
@@ -215,13 +237,13 @@ class BackendBehaviors
             ->autocomplete('url')
             ->translate(false)
             ->label((new Label(__('URL:'), Label::OL_TF)))
-        ->render();
+            ->render();
 
         $citelang_select = (new Select('cite_language'))
             ->items($language_options)
             ->translate(false)
             ->label(new Label(__('Language:'), Label::OL_TF))
-        ->render();
+            ->render();
 
         $data = [
             'style' => [  // List of classes used
@@ -238,162 +260,180 @@ class BackendBehaviors
         ];
 
         return
-        App::backend()->page()->jsJson('md_options', $data) .
-        App::backend()->page()->jsJson('md_editor', [
-            'md_blocks' => [
-                'options' => [
-                    'none'    => __('-- none --'),
-                    'nonebis' => __('-- block format --'),
-                    'p'       => __('Paragraph'),
-                    'h1'      => __('Level 1 header'),
-                    'h2'      => __('Level 2 header'),
-                    'h3'      => __('Level 3 header'),
-                    'h4'      => __('Level 4 header'),
-                    'h5'      => __('Level 5 header'),
-                    'h6'      => __('Level 6 header'),
+            App::backend()->page()->jsJson('md_options', $data) .
+            App::backend()->page()->jsJson('md_editor', [
+                'md_blocks' => [
+                    'options' => [
+                        'none'    => __('-- none --'),
+                        'nonebis' => __('-- block format --'),
+                        'p'       => __('Paragraph'),
+                        'h1'      => __('Level 1 header'),
+                        'h2'      => __('Level 2 header'),
+                        'h3'      => __('Level 3 header'),
+                        'h4'      => __('Level 4 header'),
+                        'h5'      => __('Level 5 header'),
+                        'h6'      => __('Level 6 header'),
+                    ],
                 ],
-            ],
 
-            'md_strong' => [
-                'title'     => __('Strong emphasis'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_strong.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_strong-dark.svg')),
-            ],
-            'md_em' => [
-                'title'     => __('Emphasis'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_em.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_em-dark.svg')),
-            ],
-            'md_ins' => [
-                'title'     => __('Inserted'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ins.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ins-dark.svg')),
-            ],
-            'md_del' => [
-                'title'     => __('Deleted'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_del.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_del-dark.svg')),
-            ],
-
-            'md_quote' => [
-                'title'     => __('Inline quote'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_quote.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_quote-dark.svg')),
-                'dialog'    => [
-                    'url'          => $citeurl_input,
-                    'default_url'  => '',
-                    'language'     => $citelang_select,
-                    'default_lang' => '',
+                'md_strong' => [
+                    'title'     => __('Strong emphasis'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_strong.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_strong-dark.svg')),
                 ],
-            ],
-
-            'md_code' => [
-                'title'     => __('Code'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_code.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_code-dark.svg')),
-            ],
-            'md_mark' => [
-                'title'     => __('Mark'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_mark.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_mark-dark.svg')),
-            ],
-
-            'md_foreign' => [
-                'title'     => __('Foreign text'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_foreign.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_foreign-dark.svg')),
-                'dialog'    => [
-                    'language'     => $language_select,
-                    'default_lang' => 'en',
+                'md_em' => [
+                    'title'     => __('Emphasis'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_em.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_em-dark.svg')),
                 ],
-            ],
+                'md_ins' => [
+                    'title'     => __('Inserted'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ins.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ins-dark.svg')),
+                ],
+                'md_del' => [
+                    'title'     => __('Deleted'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_del.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_del-dark.svg')),
+                ],
 
-            'md_br' => [
-                'title'     => __('Linebreak '),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_br.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_br-dark.svg')),
-            ],
+                'md_quote' => [
+                    'title'     => __('Inline quote'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_quote.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_quote-dark.svg')),
+                    'dialog'    => [
+                        'url'          => $citeurl_input,
+                        'default_url'  => '',
+                        'language'     => $citelang_select,
+                        'default_lang' => '',
+                    ],
+                ],
 
-            'md_blockquote' => [
-                'title'     => __('Blockquote'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_bquote.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_bquote-dark.svg')),
-            ],
-            'md_pre' => [
-                'title'     => __('Preformatedtext'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_pre.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_pre-dark.svg')),
-            ],
-            'md_ul' => [
-                'title'     => __('Unorderedlist'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ul.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ul-dark.svg')),
-            ],
-            'md_ol' => [
-                'title'     => __('Orderedlist'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ol.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ol-dark.svg')),
-            ],
+                'md_code' => [
+                    'title'     => __('Code'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_code.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_code-dark.svg')),
+                ],
+                'md_mark' => [
+                    'title'     => __('Mark'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_mark.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_mark-dark.svg')),
+                ],
 
-            'md_details' => [
-                'title'        => __('Details block'),
-                'icon'         => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_details.svg')),
-                'icon_dark'    => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_details-dark.svg')),
-                'title_prompt' => __('Summary:'),
-            ],
+                'md_foreign' => [
+                    'title'     => __('Foreign text'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_foreign.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_foreign-dark.svg')),
+                    'dialog'    => [
+                        'language'     => $language_select,
+                        'default_lang' => 'en',
+                    ],
+                ],
 
-            'md_aside' => [
-                'title'     => __('Aside block'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_aside.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_aside-dark.svg')),
-            ],
+                'md_br' => [
+                    'title'     => __('Linebreak '),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_br.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_br-dark.svg')),
+                ],
 
-            'md_link' => [
-                'title'     => __('Link'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_link.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_link-dark.svg')),
-                'open_url'  => App::backend()->url()->get('admin.link.popup', ['popup' => 1, 'plugin_id' => 'dcLegacyEditor'], '&'),
-            ],
+                'md_blockquote' => [
+                    'title'     => __('Blockquote'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_bquote.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_bquote-dark.svg')),
+                ],
+                'md_pre' => [
+                    'title'     => __('Preformatedtext'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_pre.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_pre-dark.svg')),
+                ],
+                'md_ul' => [
+                    'title'     => __('Unorderedlist'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ul.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ul-dark.svg')),
+                ],
+                'md_ol' => [
+                    'title'     => __('Orderedlist'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ol.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_ol-dark.svg')),
+                ],
 
-            'md_img' => [
-                'title'        => __('Externalimage'),
-                'icon'         => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img.svg')),
-                'icon_dark'    => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img-dark.svg')),
-                'src_prompt'   => __('URL:'),
-                'title_prompt' => __('Title (optional):'),
-            ],
+                'md_details' => [
+                    'title'        => __('Details block'),
+                    'icon'         => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_details.svg')),
+                    'icon_dark'    => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_details-dark.svg')),
+                    'title_prompt' => __('Summary:'),
+                ],
 
-            'md_img_select' => [
-                'title'     => __('Mediachooser'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img_select.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img_select-dark.svg')),
-                'open_url'  => App::backend()->url()->get('admin.media', ['popup' => 1, 'plugin_id' => 'dcLegacyEditor'], '&'),
-                'disabled'  => (!App::auth()->check(App::auth()->makePermissions([
-                    App::auth()::PERMISSION_MEDIA,
-                    App::auth()::PERMISSION_MEDIA_ADMIN,
-                ]), App::blog()->id())),
-            ],
+                'md_aside' => [
+                    'title'     => __('Aside block'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_aside.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_aside-dark.svg')),
+                ],
 
-            'md_post_link' => [
-                'title'     => __('Linktoanentry'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_post.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_post-dark.svg')),
-                'open_url'  => App::backend()->url()->get('admin.posts.popup', ['plugin_id' => 'dcLegacyEditor'], '&'),
-            ],
-            'md_footnote' => [
-                'title'     => __('Footnote'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_footnote.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_footnote-dark.svg')),
-            ],
-            'md_preview' => [
-                'title'     => __('Preview'),
-                'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_preview.svg')),
-                'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_preview-dark.svg')),
-            ],
-        ]) .
-        My::cssLoad('jsToolBar.css') .
-        My::jsLoad('post.js') .
-        $buffer;
+                'md_link' => [
+                    'title'     => __('Link'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_link.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_link-dark.svg')),
+                    'open_url'  => App::backend()->url()->get('admin.link.popup', ['popup' => 1, 'plugin_id' => 'dcLegacyEditor'], '&'),
+                ],
+
+                'md_img' => [
+                    'title'        => __('Externalimage'),
+                    'icon'         => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img.svg')),
+                    'icon_dark'    => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img-dark.svg')),
+                    'src_prompt'   => __('URL:'),
+                    'title_prompt' => __('Title (optional):'),
+                ],
+
+                'md_img_select' => [
+                    'title'     => __('Mediachooser'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img_select.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_img_select-dark.svg')),
+                    'open_url'  => App::backend()->url()->get('admin.media', ['popup' => 1, 'plugin_id' => 'dcLegacyEditor'], '&'),
+                    'disabled'  => (!App::auth()->check(App::auth()->makePermissions([
+                        App::auth()::PERMISSION_MEDIA,
+                        App::auth()::PERMISSION_MEDIA_ADMIN,
+                    ]), App::blog()->id())),
+                ],
+
+                'md_post_link' => [
+                    'title'     => __('Linktoanentry'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_post.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_post-dark.svg')),
+                    'open_url'  => App::backend()->url()->get('admin.posts.popup', ['plugin_id' => 'dcLegacyEditor'], '&'),
+                ],
+                'md_footnote' => [
+                    'title'     => __('Footnote'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_footnote.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_footnote-dark.svg')),
+                ],
+                'md_preview' => [
+                    'title'     => __('Preview'),
+                    'icon'      => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_preview.svg')),
+                    'icon_dark' => urldecode(App::backend()->page()->getPF(My::id() . '/img/bt_preview-dark.svg')),
+                ],
+            ]) .
+            My::cssLoad('jsToolBar.css') .
+            My::jsLoad('post.js') .
+            $buffer;
+    }
+
+    public static function adminPageHTMLHead(bool $main = false): string
+    {
+        if ($main) {
+            // Add stuff for convert action (only on main page, no need on popup)
+            $data = [
+                'msg' => [
+                    'confirm_convert_posts_md' => __('Are you sure you want to convert selected entries (%s) to Markdown? This action is irrerversible.'),
+                ],
+            ];
+
+            echo
+            App::backend()->page()->jsJson('markdown_convert_entries', $data) .
+                My::jsLoad('list.js');
+        }
+
+        return '';
     }
 
     /**
@@ -405,14 +445,16 @@ class BackendBehaviors
             'format' => [true, __('Format')],
         ];
 
-        if (isset($arrayObject['posts'])
+        if (
+            isset($arrayObject['posts'])
             && is_array($arrayObject['posts'])
             && is_array($arrayObject['posts'][1])
         ) {
             $arrayObject['posts'][1] = array_merge($arrayObject['posts'][1], $template);
         }
 
-        if (isset($arrayObject['pages'])
+        if (
+            isset($arrayObject['pages'])
             && is_array($arrayObject['pages'])
             && is_array($arrayObject['pages'][1])
         ) {
