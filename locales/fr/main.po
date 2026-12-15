@@ -46,7 +46,7 @@ msgstr "Aucune entrée sélectionnée."
 msgid "One entry has been successfully converted to Markdown."
 msgid_plural "%d entries have been successfully converted to Markdown."
 msgstr[0] "Une entrée a été convertie avec succès au format Markdown."
-msgstr[1] "%d Les entrées ont été converties avec succès au format Markdown."
+msgstr[1] "Les %d entrées ont été converties avec succès au format Markdown."
 msgstr[2] "Les %d entrées ont été converties avec succès au format Markdown."
 
 msgid "You are not allowed to convert entries."

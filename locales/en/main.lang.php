@@ -44,7 +44,7 @@ L10n::$locales['Title (optional):'] = '';
 L10n::$locales['Mediachooser'] = '';
 L10n::$locales['Linktoanentry'] = '';
 L10n::$locales['Footnote'] = '';
-L10n::$locales['Format'] = '';
 L10n::$locales['Are you sure you want to convert selected entries (%s) to Markdown? This action is irrerversible.'] = '';
+L10n::$locales['Format'] = '';
 L10n::$locales['Comments can be formatted using the <a href="https://michelf.ca/projects/php-markdown/extra/">Markdown Extra</a> syntax.'] = '';
 L10n::$locales['Back to content %%'] = '';

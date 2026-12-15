@@ -19,11 +19,11 @@ L10n::$locales['Convert'] = 'Convertir';
 L10n::$locales['Convert to Markdown'] = 'Convertir en Markdown';
 L10n::$locales['No entry selected.'] = 'Aucune entrée sélectionnée.';
 L10n::$locales['One entry has been successfully converted to Markdown.'] = [
-	'Une entrée a été convertie en Markdown.',
-	'%d entrées ont été converties en Markdown.',
-	'%d entrées ont été converties en Markdown.',
+	'Une entrée a été convertie avec succès au format Markdown.',
+	'Les %d entrées ont été converties avec succès au format Markdown.',
+	'Les %d entrées ont été converties avec succès au format Markdown.',
 ];
-L10n::$locales['You are not allowed to convert entries.'] = 'Vous n\'êtes pas autorisé·é à convertir des entrées.';
+L10n::$locales['You are not allowed to convert entries.'] = 'Vous n\'êtes pas autorisé à convertir les entrées.';
 L10n::$locales['Enable Markdown syntax for comments'] = 'Activer la syntaxe Markdown pour les commentaires';
 L10n::$locales['This option, if enabled, will replace the standard wiki syntax for comments!'] = 'Cette option, si activée, remplacera la syntaxe wiki standard pour les commentaires !';
 L10n::$locales['Don\'t forget to validate your Markdown conversion by saving your post.'] = 'N\'oubliez pas de valider votre conversion Markdown en sauvegardant votre entrée.';
@@ -45,7 +45,7 @@ L10n::$locales['Title (optional):'] = 'Titre (facultatif) :';
 L10n::$locales['Mediachooser'] = 'Sélecteur de média';
 L10n::$locales['Linktoanentry'] = 'Liens vers une publication';
 L10n::$locales['Footnote'] = 'Note de bas de page';
+L10n::$locales['Are you sure you want to convert selected entries (%s) to Markdown? This action is irrerversible.'] = 'Êtes-vous sûr de vouloir convertir les entrées sélectionnées (%s) au format Markdown ? Cette action est irréversible.';
 L10n::$locales['Format'] = 'Format';
-L10n::$locales['Are you sure you want to convert selected entries (%s) to Markdown? This action is irrerversible.'] = 'Êtes-vous sûr·e de vouloir convertir les entrées sélectionnées (%s) vers Markdown ? Cette action est irrerversible.';
 L10n::$locales['Comments can be formatted using the <a href="https://michelf.ca/projects/php-markdown/extra/">Markdown Extra</a> syntax.'] = 'Les commentaires peuvent être formatés en utilisant la syntaxe <a href="https://michelf.ca/projects/php-markdown/extra/">Markdown Extra</a>.';
 L10n::$locales['Back to content %%'] = 'Retour au contenu %%';
