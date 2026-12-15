@@ -1,6 +1,11 @@
 # Changelog
 
-## 12.1 - 2026-12-06
+## 12.2 — 2026-12-15
+
+- Add a Wiki to Markdown Extra converter (cope with hljs macros)
+- Add a batch action to convert selected entries to Markdown (entries already in markdown format are silently ignored)
+
+## 12.1 — 2026-12-06
 
 - Update HTMLToMarkdown submodule to 5.2.4
 

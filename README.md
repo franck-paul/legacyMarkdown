@@ -51,6 +51,24 @@ $markdown = \Dotclear\Plugin\legacyMarkdown\Helper::fromHTML($html);    // ### Q
 
 ----
 
+Convertir du Wiki en Markdown (syntaxe Markdown Extra) :
+
+```language-php
+use Dotclear\Plugin\legacyMarkdown\Helper as Markdown;
+
+$html = '### Quick, to the Batpoles!';
+$markdown = Markdown::fromWiki($html);  // ### Quick, to the Batpoles!
+```
+
+ou :
+
+```language-php
+$html = '### Quick, to the Batpoles!';
+$markdown = \Dotclear\Plugin\legacyMarkdown\Helper::fromWiki($html);    // ### Quick, to the Batpoles!
+```
+
+----
+
 Remarques :
 
 - Depuis la version 3.0, le plugin a été renommé de `formatting-markdown` en `legacyMarkdown`.
