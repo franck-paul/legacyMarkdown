@@ -100,7 +100,6 @@ class WikiToMarkdownExtra
         $this->setOpt('active_i', 1);
         $this->setOpt('active_span', 1);
         $this->setOpt('active_details', 1);
-        $this->setOpt('active_fr_syntax', 1);
         $this->setOpt('parse_pre', 1);
         $this->setOpt('first_title_level', 3);
         $this->setOpt('words_pattern', '((?<![A-Za-z0-9])([A-Z][a-z]+){2,}(?![A-Za-z0-9]))');
@@ -404,11 +403,6 @@ class WikiToMarkdownExtra
             }
 
             $processedLine = $this->inlineWalk($line);
-            if ((bool) $this->getOpt('active_fr_syntax') && $type !== 'hr') {
-                $processedLine = (string) preg_replace('%[ ]+\\\\([:?!;\x{00BB}](\s|$))%u', '&nbsp;$1', $processedLine);
-                $processedLine = (string) preg_replace('%[ ]+([:?!;\x{00BB}](\s|$))%u', '&nbsp;$1', $processedLine);
-                $processedLine = (string) preg_replace('%(\x{00AB})[ ]+%u', '$1&nbsp;', $processedLine);
-            }
             $out .= $this->formatBlockLine($type, $mode, $prevType, $prevMode, $processedLine, $attr);
         }
 
@@ -815,7 +809,7 @@ class WikiToMarkdownExtra
         $text = str_replace($this->escapeTable, $this->allTags, $text);
         $text = htmlspecialchars($text, ENT_NOQUOTES);
 
-        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|>])/', '\\\\$1', $text);
+        return (string) preg_replace('/([\\\\`*_{}\[\]()#+|>])/', '\\\\$1', $text);
     }
 
     private function convertInlineTag(string $tag, string $inner, string $attr): string
