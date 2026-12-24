@@ -1,5 +1,18 @@
 # Changelog
 
+## 12.3 — 2026-12-24
+
+- Update HTMLToMarkdown sub-module
+
+## 12.2.2 — 2026-12-20
+
+- Retro-compatibility with Dotclear 2.40 for action confirmation
+
+## 12.2.1 — 2026-12-17
+
+- Fix: some special characters (.!-) were escaped, it is not necessary
+- Remove fr specific management (Typo plugin should be used for that purpose)
+
 ## 12.2 — 2026-12-15
 
 - Add a Wiki to Markdown Extra converter (cope with hljs macros)
