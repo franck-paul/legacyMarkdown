@@ -41,7 +41,7 @@ class WikiToMarkdownExtra
     /** @var string[] */
     private array $macros = [];
 
-    /** @var array<string, callable> */
+    /** @var array<string, callable(string, string=): mixed> */
     private array $functions = [];
 
     /** @var array<string, array{string, string}> */
@@ -109,12 +109,12 @@ class WikiToMarkdownExtra
         $this->acronyms = $this->loadAcronyms();
 
         $this->registerFunction('macro:html', fn (string $content): string => $content);
-        $this->registerFunction('macro:md', static fn (string $content, string $firstLine): string => $content);
+        $this->registerFunction('macro:md', static fn (string $content, string $firstLine = ''): string => $content);
 
         // Special plugin hljs
         $this->registerFunction(
             'macro:hljs',
-            static function (string $content, string $firstLine): string {
+            static function (string $content, string $firstLine = ''): string {
                 $parts    = preg_split('/\s+/', trim($firstLine), 2) ?: [];
                 $language = trim($parts[1] ?? '');
                 $fence    = $language !== '' ? '```language-' . $language : '```';
@@ -125,7 +125,7 @@ class WikiToMarkdownExtra
         );
         $this->registerFunction(
             'macro:code',
-            static function (string $content, string $firstLine): string {
+            static function (string $content, string $firstLine = ''): string {
                 $parts    = preg_split('/\s+/', trim($firstLine), 2) ?: [];
                 $language = trim($parts[1] ?? '');
                 $fence    = $language !== '' ? '```language-' . $language : '```';
@@ -153,6 +153,7 @@ class WikiToMarkdownExtra
         return $this->opt[$option] ?? false;
     }
 
+    /** @param callable(string, string=): mixed $callback */
     public function registerFunction(string $name, callable $callback): void
     {
         $this->functions[$name] = $callback;
