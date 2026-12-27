@@ -105,7 +105,7 @@ class BackendActions
      *
      * @param   mixed   $ids        The identifiers
      */
-    public static function convertPostsToMarkdown($ids): void
+    public static function convertPostsToMarkdown(mixed $ids): void
     {
         if (!App::auth()->check(App::auth()->makePermissions([
             App::auth()::PERMISSION_USAGE,

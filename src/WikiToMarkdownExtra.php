@@ -136,10 +136,7 @@ class WikiToMarkdownExtra
         );
     }
 
-    /**
-     * @param mixed $value
-     */
-    public function setOpt(string $option, $value): void
+    public function setOpt(string $option, mixed $value): void
     {
         $this->opt[$option] = $value;
 
